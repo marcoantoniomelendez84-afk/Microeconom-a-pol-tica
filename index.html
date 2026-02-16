@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador de Política Económica | México</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+margin:0;
+font-family:'Roboto',sans-serif;
+background:#f2f4f7;
+color:#1c1c1c;
+}
+
+header{
+background:#0b3d2e;
+color:white;
+padding:20px;
+text-align:center;
+}
+
+.container{
+display:flex;
+gap:20px;
+padding:25px;
+}
+
+.panel{
+background:white;
+border-radius:8px;
+padding:20px;
+box-shadow:0 2px 10px rgba(0,0,0,0.08);
+}
+
+.controls{width:25%;}
+.chart-area{width:45%;}
+.results{width:30%;}
+
+h3{margin-top:0;color:#0b3d2e;}
+
+label{display:block;margin-top:15px;font-size:14px;}
+
+input[type=range]{width:100%;accent-color:#0b3d2e;}
+
+.value{font-weight:500;color:#8b0000;}
+
+.indicator{
+margin-top:10px;
+padding:10px;
+background:#f8fafc;
+border-left:4px solid #0b3d2e;
+border-radius:5px;
+}
+
+button{
+margin-top:15px;
+width:100%;
+padding:8px;
+background:#0b3d2e;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+button:hover{background:#8b0000;}
+
+.analysis{
+margin:0 25px 25px 25px;
+background:white;
+padding:15px;
+border-radius:8px;
+box-shadow:0 2px 10px rgba(0,0,0,0.05);
+font-size:14px;
+}
+
+.alert{
+color:#8b0000;
+font-weight:500;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Informe Trimestral — Simulador de Política Económica</h1>
+<p>Modelo macroeconómico simplificado | México</p>
+</header>
+
+<div class="container">
+
+<div class="panel controls">
+<h3>Instrumentos</h3>
+
+<label>Impuesto (%) <span class="value" id="taxVal">20%</span></label>
+<input type="range" id="tax" min="0" max="40" value="20">
+
+<label>Gasto Público (% PIB) <span class="value" id="spendVal">25%</span></label>
+<input type="range" id="spend" min="10" max="40" value="25">
+
+<label>Tasa de Interés (%) <span class="value" id="rateVal">8%</span></label>
+<input type="range" id="rate" min="1" max="20" value="8">
+
+<label>Subsidios (% PIB) <span class="value" id="subVal">5%</span></label>
+<input type="range" id="subsidy" min="0" max="20" value="5">
+
+<button onclick="simulateQuarter()">Simular Trimestre</button>
+<button onclick="resetModel()">Reiniciar</button>
+</div>
+
+<div class="panel chart-area">
+<canvas id="chart"></canvas>
+</div>
+
+<div class="panel results">
+<h3>Indicadores</h3>
+
+<div class="indicator">PIB: <strong id="gdp">100</strong></div>
+<div class="indicator">Inflación: <strong id="inflation">5%</strong></div>
+<div class="indicator">Desempleo: <strong id="unemployment">6%</strong></div>
+<div class="indicator">Déficit: <strong id="deficit">0%</strong></div>
+<div class="indicator">Bienestar: <strong id="welfare">70</strong></div>
+
+<h3>Alertas</h3>
+<div id="alerts"></div>
+
+</div>
+</div>
+
+<div class="analysis">
+<strong>Análisis:</strong>
+<p id="analysisText">Ajuste políticas y simule un trimestre.</p>
+</div>
+
+<script>
+
+let gdp=100;
+let inflation=5;
+let unemployment=6;
+let deficit=0;
+let welfare=70;
+
+let historyGDP=[];
+
+let ctx=document.getElementById('chart').getContext('2d');
+
+let chart=new Chart(ctx,{
+type:'line',
+data:{
+labels:[],
+datasets:[{
+label:'PIB (Índice)',
+borderColor:'#0b3d2e',
+data:[],
+tension:0.3
+}]
+},
+options:{responsive:true}
+});
+
+function simulateQuarter(){
+
+let tax=parseFloat(document.getElementById('tax').value);
+let spend=parseFloat(document.getElementById('spend').value);
+let rate=parseFloat(document.getElementById('rate').value);
+let subsidy=parseFloat(document.getElementById('subsidy').value);
+
+document.getElementById('taxVal').innerText=tax+"%";
+document.getElementById('spendVal').innerText=spend+"%";
+document.getElementById('rateVal').innerText=rate+"%";
+document.getElementById('subVal').innerText=subsidy+"%";
+
+// Dinámica acumulativa
+
+gdp+= (spend*0.3)-(tax*0.2)-(rate*0.3)+(subsidy*0.2);
+inflation+= (spend*0.1)-(rate*0.2)-(subsidy*0.1);
+unemployment+= (-gdp*0.01)+(rate*0.1);
+deficit=spend+subsidy-tax;
+welfare=gdp-(inflation*2)-(unemployment*3);
+
+gdp=Math.max(gdp,50);
+inflation=Math.max(inflation,0);
+unemployment=Math.max(unemployment,0);
+welfare=Math.max(Math.min(welfare,100),0);
+
+document.getElementById('gdp').innerText=gdp.toFixed(2);
+document.getElementById('inflation').innerText=inflation.toFixed(2)+"%";
+document.getElementById('unemployment').innerText=unemployment.toFixed(2)+"%";
+document.getElementById('deficit').innerText=deficit.toFixed(2)+"%";
+document.getElementById('welfare').innerText=welfare.toFixed(2);
+
+// Historial trimestral
+
+historyGDP.push(gdp);
+chart.data.labels.push("T"+historyGDP.length);
+chart.data.datasets[0].data=historyGDP;
+chart.update();
+
+// Alertas
+
+let alerts="";
+
+if(inflation>8){alerts+="<div class='alert'>Alta inflación detectada.</div>";}
+if(unemployment>10){alerts+="<div class='alert'>Desempleo elevado.</div>";}
+if(deficit>10){alerts+="<div class='alert'>Déficit fiscal alto.</div>";}
+if(gdp<90){alerts+="<div class='alert'>Riesgo de recesión.</div>";}
+
+document.getElementById('alerts').innerHTML=alerts;
+
+// Análisis automático
+
+let analysis="";
+
+if(gdp>110)analysis+="Crecimiento sólido. ";
+if(inflation>8)analysis+="Presión inflacionaria. ";
+if(unemployment>10)analysis+="Mercado laboral debilitado. ";
+if(deficit>10)analysis+="Finanzas públicas tensionadas. ";
+
+if(analysis==="")analysis="Economía estable con crecimiento moderado.";
+
+document.getElementById('analysisText').innerText=analysis;
+}
+
+function resetModel(){
+gdp=100;
+inflation=5;
+unemployment=6;
+deficit=0;
+welfare=70;
+historyGDP=[];
+chart.data.labels=[];
+chart.data.datasets[0].data=[];
+chart.update();
+document.getElementById('alerts').innerHTML="";
+document.getElementById('analysisText').innerText="Modelo reiniciado.";
+}
+
+</script>
+
+</body>
+</html>
